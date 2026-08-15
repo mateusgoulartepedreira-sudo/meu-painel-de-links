@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Painel de Links</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #111827;
+    color: #f9fafb;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 900px;
+    margin: auto;
+    padding: 40px 20px;
+  }
+  h1 { text-align: center; margin-bottom: 8px; }
+  .subtitle { text-align: center; color: #9ca3af; margin-bottom: 30px; }
+  .form {
+    background: #1f2937;
+    padding: 20px;
+    border-radius: 16px;
+    display: grid;
+    gap: 12px;
+    margin-bottom: 25px;
+  }
+  input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    background: #111827;
+    color: white;
+    outline: none;
+  }
+  button {
+    border: 0;
+    border-radius: 10px;
+    padding: 13px 18px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .add { background: #2563eb; color: white; }
+  .add:hover { background: #1d4ed8; }
+  .links { display: grid; gap: 12px; }
+  .link-card {
+    background: #1f2937;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+  }
+  .info { min-width: 0; }
+  .info h3 { margin: 0 0 6px; }
+  .info a {
+    color: #60a5fa;
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .open { background: #10b981; color: white; }
+  .delete { background: #ef4444; color: white; }
+  .empty {
+    text-align: center;
+    color: #9ca3af;
+    padding: 35px;
+    background: #1f2937;
+    border-radius: 14px;
+  }
+  @media (max-width: 600px) {
+    .link-card { flex-direction: column; align-items: stretch; }
+    .actions { justify-content: stretch; }
+    .actions button { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔗 Meu Painel de Links</h1>
+  <p class="subtitle">Guarde todos os seus links em um só lugar.</p>
+
+  <div class="form">
+    <input id="name" type="text" placeholder="Nome do link (ex.: YouTube)">
+    <input id="url" type="url" placeholder="URL (ex.: https://youtube.com)">
+    <button class="add" onclick="addLink()">＋ Adicionar link</button>
+  </div>
+
+  <div id="links" class="links"></div>
+</div>
+
+<script>
+  let links = JSON.parse(localStorage.getItem("meusLinks") || "[]");
+
+  function save() {
+    localStorage.setItem("meusLinks", JSON.stringify(links));
+  }
+
+  function normalizeUrl(url) {
+    if (!/^https?:\/\//i.test(url)) return "https://" + url;
+    return url;
+  }
+
+  function addLink() {
+    const nameInput = document.getElementById("name");
+    const urlInput = document.getElementById("url");
+
+    const name = nameInput.value.trim();
+    const url = urlInput.value.trim();
+
+    if (!name || !url) {
+      alert("Preencha o nome e o link.");
+      return;
+    }
+
+    links.push({ name, url: normalizeUrl(url) });
+    save();
+    render();
+
+    nameInput.value = "";
+    urlInput.value = "";
+    nameInput.focus();
+  }
+
+  function deleteLink(index) {
+    if (confirm("Tem certeza que deseja excluir este link?")) {
+      links.splice(index, 1);
+      save();
+      render();
+    }
+  }
+
+  function render() {
+    const container = document.getElementById("links");
+
+    if (links.length === 0) {
+      container.innerHTML = '<div class="empty">Você ainda não adicionou nenhum link.</div>';
+      return;
+    }
+
+    container.innerHTML = links.map((link, index) => `
+      <div class="link-card">
+        <div class="info">
+          <h3>${escapeHtml(link.name)}</h3>
+          <a href="${escapeAttribute(link.url)}" target="_blank" rel="noopener noreferrer">
+            ${escapeHtml(link.url)}
+          </a>
+        </div>
+        <div class="actions">
+          <button class="open" onclick="window.open('${escapeJs(link.url)}', '_blank')">Abrir</button>
+          <button class="delete" onclick="deleteLink(${index})">Excluir</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/[&<>"']/g, c => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;"
+    }[c]));
+  }
+
+  function escapeAttribute(text) {
+    return escapeHtml(text);
+  }
+
+  function escapeJs(text) {
+    return text.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  }
+
+  document.getElementById("url").addEventListener("keydown", e => {
+    if (e.key === "Enter") addLink();
+  });
+
+  document.getElementById("name").addEventListener("keydown", e => {
+    if (e.key === "Enter") document.getElementById("url").focus();
+  });
+
+  render();
+</script>
+</body>
+</html>
